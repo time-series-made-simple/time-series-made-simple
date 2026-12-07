@@ -1,0 +1,194 @@
+---
+title: "Resampling Time Series Data with Pandas"
+description: "Learn how to change the frequency of time series data using pandas in Python."
+date: "2026-12-07"
+categories:
+  - Python
+  - Pandas
+  - Data Preparation
+  - Analysis
+
+jupyter: python3
+format:
+  html:
+    toc: true
+    code-fold: false
+    code-copy: true
+---
+
+## Introduction
+
+While it may not be considered the most exciting part of time series analysis and forecasting, being able to prepare your data properly is one of the most important steps in the process. Manipulating and preparing your data lays the foundation for effective modeling later on.
+
+Thankfully, there are a variety of tools available to data professionals to assist in this process. One of these is pandas' `.resample()` method. This powerful tool allows you to change the frequency of your time series data.
+
+In this article, we will define what resampling is, explore situations where you might need to use it, and walk through how to use it in Python.
+
+## What Is Resampling?
+
+Resampling is simply the process of changing the frequency of time series data.
+
+Imagine you have a time series consisting of monthly sales data. The index contains the first day of each month. Your manager approaches you and wants you to provide quarterly sales numbers instead of monthly figures. There are a variety of ways you could accomplish this, but whatever method you use would be a form of resampling.
+
+There are two types of resampling:
+
+- Upsampling
+- Downsampling
+
+### Upsampling
+
+Upsampling means taking your time series and *increasing* the frequency of your data. In other words, you are making your data have a finer grain. Think monthly to weekly, yearly to quarterly, or daily to hourly.
+
+Keep in mind that upsampling does not create new information. It simply creates additional time intervals that need to be populated using an appropriate method or assumption.
+
+This type of resampling can require some extra work to estimate how the data should be distributed across the finer grain. Many times, you will have to make assumptions about how quarterly data, for instance, should be distributed across months.
+
+### Downsampling
+
+Downsampling means taking your time series and *decreasing* the frequency of your data. In other words, you are making your data have a coarser grain. Think hourly to daily, monthly to quarterly, or quarterly to annual.
+
+Downsampling often requires fewer assumptions than upsampling. You can apply a summarization operation, such as the sum, mean, first value, or last value, to your finer-grained data to determine the appropriate value for the coarser-grained data.
+
+For example, monthly sales numbers could be summed to find total quarterly sales.
+
+## Why Resample a Time Series?
+
+There are a wide variety of reasons and use cases for resampling. Many times, the data collection process itself does not align with the desired structure of the time series or the needs of the business.
+
+Resampling can be useful for visualizing data and checking for seasonality. For instance, if your time series has a daily frequency, but you suspect there could be seasonal spikes during certain months of the year, you may downsample your time series to a monthly frequency to investigate this.
+
+Another use case for resampling is to take an *irregular* time series, one in which observations occur at inconsistent intervals, and turn it into a *regular* time series.
+
+For instance, imagine you have a time series consisting of timestamps and error codes recorded by a machine whenever it malfunctions. This would be an *irregular* time series because the observations occur at unpredictable intervals.
+
+However, if you resampled this data to count the number of errors each week, you would have turned it into a *regular* weekly time series, one that may be much easier to analyze and forecast.
+
+You could also account for weeks with no errors, treating them as having a count of zero.
+
+## How to Resample a Time Series in Python
+
+Resampling a time series in Python is simple with pandas' `.resample()` method. For more details about this method, check out the [official pandas documentation](https://pandas.pydata.org/docs/reference/api/pandas.DataFrame.resample.html).
+
+Although you can pass a separate datetime column using the `on` parameter, resampling is often easiest when you have a datetime index.
+
+In the following code cells, we will load the `flights` dataset from seaborn. This is a classic time series dataset consisting of monthly totals of international airline passengers (in thousands) from 1949–1960. Once loaded, we will prepare a datetime index for the dataset.
+
+```{python}
+
+# Necessary imports
+import pandas as pd
+import seaborn as sns
+
+# Load the flights data into a DataFrame
+flights = sns.load_dataset("flights")
+
+# Convert the 'year' and 'month' columns into a single datetime column,
+# then set that column as the index.
+flights['date'] = pd.to_datetime(
+    flights['year'].astype(str) + '-' + flights['month'].astype(str),
+    format='%Y-%b'
+)
+
+flights = flights.set_index('date')
+
+# Separate the target variable into a Series.
+# The index now contains the year and month information.
+y = flights['passengers']
+
+# We can confirm the frequency of our data.
+print('Frequency:')
+print(y.index.inferred_freq)
+
+print()
+print('--------------')
+print()
+
+# We can also check the first 5 rows of our data using the .head() method.
+print(y.head())
+
+```
+
+Notice that the inferred frequency is `MS`, which indicates that our observations occur at the beginning of each month.
+
+### Downsampling
+
+Let's say we wanted to downsample our data to a quarterly frequency. In other words, we want to take the monthly passenger totals and convert them into total quarterly passenger counts instead.
+
+To do this, we first call the `.resample()` method with our desired frequency as a parameter. Then, we apply the desired summarization method. In our case, this will be the sum of the passenger counts.
+
+```{python}
+y_quarterly = y.resample('QS').sum()
+
+y_quarterly
+```
+
+Success! We have converted our monthly data into quarterly data.
+
+Notice that we passed `'QS'` for the frequency. This tells pandas to group the observations into quarters and label each quarter with its starting date. For example, the first quarter of 1949 will be labeled January 1, 1949.
+
+If we wanted to label each quarter with its ending date instead, we could use `'QE'`.
+
+There are a variety of other frequency aliases you can use, such as the following:
+
+| Frequency | Alias | Description |
+|---|---|---|
+| Month start | `MS` | First day of each month |
+| Month end | `ME` | Last day of each month |
+| Quarter start | `QS` | First day of each quarter |
+| Quarter end | `QE` | Last day of each quarter |
+| Year start | `YS` | First day of each year |
+| Year end | `YE` | Last day of each year |
+| Weekly | `W` | Weekly (Sunday-ending by default) |
+| Daily | `D` | Calendar day |
+| Hourly | `h` | Hour |
+| Minutely | `min` | Minute |
+| Secondly | `s` | Second |
+
+If you need to find another frequency for your data, you can look up the available options in the pandas documentation. You can even create custom frequencies to align with the needs of your business or project, though that process is beyond the scope of this article.
+
+### Upsampling
+
+Let's consider one more example in Python. This time, we will upsample our data by attempting to estimate *daily* passenger counts from our monthly passenger data.
+
+One key difference here is that instead of applying a summarization method after the `.resample()` command, we specify a fill method (forward fill, backward fill, or interpolation) to handle the missing values created by upsampling.
+
+For our purposes, we will use the `ffill()` method, which carries the last observed value forward into subsequent time intervals.
+
+```{python}
+y_daily = y.resample('D').ffill()
+
+y_daily
+
+```
+
+You may not have spotted it, but this did not quite achieve what we wanted. It took the monthly value and applied that same value across each day of the month.
+
+January 1949, for instance, had 112 thousand passengers. Resampling to a daily frequency with forward fill simply took that 112 thousand and applied it to each day of the month.
+
+To estimate an average daily passenger count, we will need to do one more step.
+
+```{python}
+# Divide each daily value by the number of days in its respective month.
+# This gives us an estimated average daily passenger count.
+y_daily = y_daily.div(y_daily.index.days_in_month, axis=0)
+
+y_daily
+```
+
+This gives us an estimated average of approximately 3.6 thousand passengers per day in January 1949.
+
+Notice that we are assuming passengers were distributed evenly throughout the month. This is a simplifying assumption, not an actual measurement of daily passenger traffic.
+
+Depending on your data and the assumptions you want to make, other methods may be more appropriate. For example:
+
+- **Forward fill (`ffill`)**: Carries the last observed value forward to fill missing observations.
+- **Backward fill (`bfill`)**: Uses the next observed value to fill missing observations.
+- **Interpolation (`interpolate`)**: Estimates missing values based on surrounding observations and a chosen interpolation method.
+
+## Conclusion
+
+The exact method you use when resampling your time series will likely differ based on the type of data and the needs of your business.
+
+Downsampling is usually simpler than upsampling. You need to think through what end result you want to achieve to know how to set up your Python code in each case.
+
+However, once you learn the basics of the `resample()` method in pandas, you will find that it is incredibly versatile and useful across a variety of scenarios.
