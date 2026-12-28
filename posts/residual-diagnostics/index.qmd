@@ -1,0 +1,222 @@
+---
+title: "Residual Diagnostics for Time Series"
+description: "How to examine and analyze residuals for time series forecasting models"
+date: "2026-12-28"
+categories:
+  - Time Series
+  - Basics
+  - Forecasting
+  - Visualization
+  - Model Selection
+  - Analysis
+
+jupyter: python3
+format:
+  html:
+    toc: true
+    code-fold: false
+    code-copy: true
+---
+
+## Introduction
+
+One of the most important steps when assessing the effectiveness of a time series forecasting model is to analyze its residuals. Python makes this process simple.
+
+In this article, we will consider the following questions in turn:
+
+- What are residuals?
+- How can you retrieve the residuals?
+- What can residuals reveal about a time series model?
+
+Before we start, let's quickly build a time series model using the famous `flights` dataset, available through the seaborn package in Python. For this article, we will use an Exponential Smoothing model with trend and seasonality (Holt-Winters). We will use this model throughout the article for illustrative purposes.
+
+For a full explanation of how to build a Triple Exponential Smoothing model like this one, check out [our article on the topic](../triple-exponential-smoothing/index.html).
+
+```{python}
+#| output: false
+
+#Necessary imports
+import pandas as pd
+import numpy as np
+import seaborn as sns
+import matplotlib.pyplot as plt
+from sklearn.model_selection import train_test_split
+from statsmodels.tsa.holtwinters import ExponentialSmoothing
+from statsmodels.graphics.tsaplots import plot_acf, plot_pacf
+
+#Load flights data into 'flights' dataframe
+flights = sns.load_dataset("flights")
+
+#You will often need to convert your data into a more usable form, usually with some type of time index.
+#This code converts the 'year' and 'month' columns into a single datetime column, then sets that column as our index.
+
+flights['date'] = pd.to_datetime(
+    flights['year'].astype(str) + '-' + flights['month'].astype(str), format='%Y-%b'
+)
+
+flights = flights.set_index('date').asfreq('MS') #'MS' (month start) tells pandas that this is monthly data
+
+#Separate the target variable into a series. We no longer need the month/year columns since our index already has that information.
+y = flights['passengers']
+
+#Create training and testing sets
+y_train, y_test = train_test_split(y, shuffle=False, train_size=.8) #Notice the shuffle parameter is set to False.
+
+#Create Holt-Winters Model
+exp_smooth_mod = ExponentialSmoothing(
+                y_train,
+                trend='mul',
+                seasonal='mul',
+                seasonal_periods=12,
+                initialization_method='legacy-heuristic'
+            ).fit(optimized=True)
+
+#Generate forecasts
+exp_smooth_forecasts = exp_smooth_mod.predict(start=y_test.index[0], end=y_test.index[-1])
+
+```
+
+## What are residuals?
+
+Residuals are the differences between the observed values and the values predicted by the model. In other words, the residual is what is left over if you subtract the forecasted value from the actual value.
+
+**Residual = Actual - Forecast**
+
+To illustrate, let's imagine that we had the following sales actuals and forecasts for 2027:
+
+```{python}
+
+time_index = pd.date_range(start='2027-01-01', end='2027-12-01', freq='MS')
+
+actuals = [12800, 11000, 11900, 11050, 11330, 12000, 11200, 13500, 13100, 12750, 11230, 14750]
+
+forecasts = [12000, 11500, 12300, 10750, 11250, 12700, 12050, 13000, 12400, 12000, 11150, 15100]
+
+sales_2027 = pd.DataFrame(
+    {'actuals': actuals, 'forecasts': forecasts},
+    index=time_index
+)
+```
+
+The residuals, then, can be calculated by taking the difference between these two columns:
+
+```{python}
+
+sales_2027['residuals'] = sales_2027['actuals'] - sales_2027['forecasts']
+
+sales_2027
+
+```
+
+A residual plot is a special type of visualization that helps you visualize the errors in your model. Here is an example using the simulated sales data.
+
+```{python}
+
+plt.figure(figsize=(8, 6))
+plt.scatter(sales_2027.index, sales_2027['residuals'], alpha=.8)
+plt.axhline(0, color='red', linestyle='--')
+plt.ylabel('Sales Data Residuals (Actuals - Forecasts)')
+plt.xlabel('Month Starting')
+plt.show()
+
+```
+
+Note that a positive residual means the forecast *underpredicted* the actual value. A negative residual means the forecast *overpredicted* it.
+
+## How can you retrieve the residuals?
+
+The process for retrieving residuals in Python depends on the type of model you use and how you built it.
+
+With time series models, you can calculate the residuals of the fitted values (the predicted values that lie *within* the training set). You should also look at the residuals of true forecasts (predictions for the time period covered by the *test set*) to assess how your model performs on data it was not trained on (i.e., unseen data).
+
+We have already demonstrated the manual process of calculating the residuals by taking your actuals and subtracting the fitted or forecasted values.
+
+For certain types of models, such as the models included within the `statsmodels` package in Python, the residuals of the fitted values are calculated and stored for you. When you forecast for your test set, you will still need to calculate those residuals manually.
+
+Let's walk through how to retrieve our residuals for the `flights` Exponential Smoothing model we built earlier in the article.
+
+First, we retrieve the residuals from our fitted values. This is easy to do.
+
+```{python}
+fitted_resids = exp_smooth_mod.resid
+
+fitted_resids.head(10)
+```
+
+Now, let's retrieve the residuals from the forecasts that we generated earlier. We will do this using the manual method (Actuals - Forecasts).
+
+
+```{python}
+forecast_resids = y_test - exp_smooth_forecasts
+
+forecast_resids.head(10)
+```
+
+Now, we can combine these two into one series for easier analysis and visualization.
+
+```{python}
+
+residuals = pd.concat([fitted_resids, forecast_resids], axis=0)
+
+```
+
+We have now successfully retrieved the residuals for our flights exponential smoothing model. Next, let's examine what these residuals can tell us about our model.
+
+## What can residuals reveal about a time series model?
+
+Residuals can help us see how well our forecasting model captures the structure of the time series. They also help us determine whether our model is biased.
+
+Let's plot the residuals and see what they tell us in this case.
+
+```{python}
+plt.figure(figsize=(8, 6))
+plt.scatter(residuals.index, residuals)
+plt.axhline(0, color='red', linestyle='--')
+plt.axvline(y_test.index[0], color='green', linestyle='--', label='Start of Test Set')
+plt.ylabel('Residuals (Actuals - Forecasts)')
+plt.xlabel('Month')
+plt.legend()
+plt.show()
+```
+
+Looking at this plot, we see that the residuals for the fitted values appear to be fairly evenly distributed around 0. However, we see a strong positive bias as we move into our forecasts for the test set. This indicates that our model is mostly *underpredicting* the passenger counts for the time period outside its training data. Ideally, we want to see residuals that are evenly distributed around 0, not biased in one direction or the other. We can quantify the average bias by taking the mean of the residuals.
+
+```{python}
+print(f"Average bias: {forecast_resids.mean():.2f}")
+```
+
+Our forecasts have an average bias of approximately 13. The `flights` data is recorded in thousands of passengers, so this means that, on average, we are *underpredicting* by about 13,000 passengers per month. For context, that is roughly 3% of the average monthly passenger count in the test set.
+
+We would also want to see fairly consistent variance over time (homoscedasticity) in our residuals. After the first year, the variance of our fitted residuals appears to be fairly consistent (no major fanning out). The residuals in the first year are unusually small because the model's starting values were calculated from those same early observations.
+
+If we "zoom in" on our test set residuals, we can see that they tend to drift upward over time. The spread of the points stays fairly similar, but they move further above 0, which means that our underprediction gets worse the further ahead we forecast. This is a small test set, so we do not want to assume that this pattern will continue indefinitely, but it is something to be aware of.
+
+```{python}
+plt.figure(figsize=(8, 6))
+plt.scatter(forecast_resids.index, forecast_resids)
+plt.axhline(0, color='red', linestyle='--')
+plt.ylabel('Test Set Residuals (Actuals - Forecasts)')
+plt.xlabel('Month')
+plt.xticks(rotation=45)
+plt.show()
+```
+
+We also want to check whether our residuals are correlated with their own past values (autocorrelation). We can do this with [ACF and PACF plots](../a-simple-guide-to-acf-and-pacf-plots/index.html). We will use only the fitted residuals here, because the bias in our test set residuals could itself show up as autocorrelation.
+
+We are looking for points that lie outside the blue shaded confidence interval. Such points indicate a statistically significant correlation, although an occasional point just outside the interval can occur by chance.
+
+```{python}
+plot_acf(fitted_resids)
+plot_pacf(fitted_resids)
+plt.show()
+```
+
+We can ignore the point at lag 0, as that will always be 1. However, our residuals still show correlation in the ACF plot at lags 1 and 2, and the PACF plot shows its strongest correlation at lag 1. This indicates that our model has not accounted for all the structure within the data.
+
+## Conclusion
+
+To sum up, residual diagnostics are one of the most important steps in assessing how well a forecasting model performs. They can help us to detect bias, changing variance, and remaining structure that our model has missed.
+
+Knowing what to do with these findings is also important. We will explore this in more detail in future articles, but addressing bias can be fairly easy: you can adjust your forecasts upward (for positive residuals) or downward (for negative residuals). Just be sure to check the adjusted forecasts on new data, rather than on the same test set you used to measure the bias.
+
+Addressing remaining structure and changing variance in the residuals can come down to testing different model parameters and trying transformed versions of your time series to see if your model can be improved.

@@ -1,7 +1,8 @@
 [
   {
-    "listing": "/index.html",
+    "listing": "/archive.html",
     "items": [
+      "/posts/residual-diagnostics/index.html",
       "/posts/resampling-with-pandas/index.html",
       "/posts/time-series-cross-validation/index.html",
       "/posts/triple-exponential-smoothing/index.html",
@@ -24,8 +25,9 @@
     ]
   },
   {
-    "listing": "/archive.html",
+    "listing": "/index.html",
     "items": [
+      "/posts/residual-diagnostics/index.html",
       "/posts/resampling-with-pandas/index.html",
       "/posts/time-series-cross-validation/index.html",
       "/posts/triple-exponential-smoothing/index.html",
