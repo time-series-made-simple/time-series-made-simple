@@ -239,11 +239,11 @@ gtag('config', 'G-C9HXYCSWSJ', { 'anonymize_ip': true});
 <section id="stl-decomposition-in-python" class="level2">
 <h2 class="anchored" data-anchor-id="stl-decomposition-in-python">STL Decomposition in Python</h2>
 <p>To see how STL decomposition works in Python, we will use a dataset containing monthly US department store sales from January 1992 to September 2026, in millions of USD. The figures are not adjusted for seasonality or inflation. This dataset was derived from the “US Retail Sales by Kind of Business, Monthly since 1992” dataset found <a href="https://datahub.io/core/us-retail-sales">here</a>.</p>
-<p>If you would like to follow along in your own notebook, you can download just the department store data directly <a href="'us_dept_store_sales.csv'">here</a>.</p>
+<p>If you would like to follow along in your own notebook, you can download just the department store data directly <a href="../stl-decomposition-basics/us_dept_store_sales.csv">here</a>.</p>
 <section id="loading-data" class="level3">
 <h3 class="anchored" data-anchor-id="loading-data">Loading Data</h3>
 <p>Let’s import the necessary libraries and prepare our data now.</p>
-<div id="e57bc724" class="cell" data-execution_count="1">
+<div id="22819f06" class="cell" data-execution_count="1">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Necessary imports</span></span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> numpy <span class="im">as</span> np</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a><span class="im">import</span> pandas <span class="im">as</span> pd</span>
@@ -262,7 +262,7 @@ gtag('config', 'G-C9HXYCSWSJ', { 'anonymize_ip': true});
 <section id="explore-the-data" class="level3">
 <h3 class="anchored" data-anchor-id="explore-the-data">Explore the Data</h3>
 <p>Alright, we now have our data ready to go. Let’s briefly explore it to get a better feel for the time series.</p>
-<div id="26e62a63" class="cell" data-execution_count="2">
+<div id="be9115c3" class="cell" data-execution_count="2">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Basic info about the data</span></span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>dept_store_sales.info()</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="bu">print</span>()</span>
@@ -307,7 +307,7 @@ max    34221.000000</code></pre>
 </div>
 <p>From this, we can gather that we have a total of 417 rows, each representing one month, with no missing values. The dates range from 1992-01-01 to 2026-09-01. We also see that average department store sales were $12,665 million per month, while the median was $14,180 million per month. The average is lower because sales in the most recent years are far below their earlier levels, which pulls it down. The lowest month was $216 million (April 2020), while the highest month was $34,221 million (December 2000).</p>
 <p>Let’s now visualize our time series to start to get a feel for its structure.</p>
-<div id="b40d2435" class="cell" data-execution_count="3">
+<div id="8498d485" class="cell" data-execution_count="3">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Create a simple line plot to see direction and structure of the time series</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>dept_store_sales.plot(figsize<span class="op">=</span>(<span class="dv">8</span>, <span class="dv">6</span>), legend<span class="op">=</span><span class="va">None</span>, color<span class="op">=</span><span class="st">'green'</span>)</span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>plt.title(<span class="st">'Monthly Department Store Sales: 1992-2026'</span>)</span>
@@ -333,7 +333,7 @@ max    34221.000000</code></pre>
 <section id="run-stl-decomposition" class="level3">
 <h3 class="anchored" data-anchor-id="run-stl-decomposition">Run STL Decomposition</h3>
 <p>One of the limitations of STL decomposition is that it can only handle additive seasonality. This is easily overcome by taking the natural log of the time series before running the decomposition on it, because taking logs turns multiplication into addition. Note that this only works if all of your values are greater than 0.</p>
-<div id="96411b04" class="cell" data-execution_count="4">
+<div id="b77a5e25" class="cell" data-execution_count="4">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="co">#Log transform the time series</span></span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>dept_store_sales_log <span class="op">=</span> np.log(dept_store_sales)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
@@ -345,7 +345,7 @@ max    34221.000000</code></pre>
 <li><code>trend</code>: this sets how smooth the trend is. Usually you can leave this at its default (21 with our settings). However, in cases of extreme outliers like the COVID shock in 2020, it can be helpful to increase the number to make the trend less likely to bend. It must be an odd number that is larger than the period.</li>
 <li><code>robust</code>: if outliers are present, it is best to set this to True. This will help prevent outliers from unduly influencing the seasonality and trend, with more of the outliers’ values showing up in the residuals.</li>
 </ul>
-<div id="8ba90792" class="cell" data-execution_count="5">
+<div id="2943173f" class="cell" data-execution_count="5">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb6"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>decomp <span class="op">=</span> STL(</span>
 <span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>    dept_store_sales_log, <span class="co">#Pass in the log-transformed data</span></span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>    seasonal<span class="op">=</span><span class="dv">13</span>, <span class="co">#Setting seasonal higher than the default of 7 to make it more resistant to the impact of COVID shock</span></span>
@@ -356,11 +356,11 @@ max    34221.000000</code></pre>
 <span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a>result <span class="op">=</span> decomp.fit() <span class="co">#Fit the decomposition and save the results</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>We now have a <code>DecomposeResult</code> object, which contains the trend, seasonal, and residual (<code>resid</code>) components. These components can be retrieved individually like so:</p>
-<div id="b8bb5f0b" class="cell" data-execution_count="6">
+<div id="bf5ab238" class="cell" data-execution_count="6">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>trend, seasonal, residual <span class="op">=</span> result.trend, result.seasonal, result.resid</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p>Often, though, you will just want to plot the STL decomposition results. This is easy to do:</p>
-<div id="a6cb725a" class="cell" data-execution_count="7">
+<div id="139bb0f1" class="cell" data-execution_count="7">
 <div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb8"><pre class="sourceCode python code-with-copy"><code class="sourceCode python"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a>result.plot().set_size_inches(<span class="dv">8</span>, <span class="dv">6</span>)</span>
 <span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>plt.show()</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-display">

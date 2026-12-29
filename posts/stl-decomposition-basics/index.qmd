@@ -35,7 +35,7 @@ In the next section, we will walk through a simple example of how to implement S
 
 To see how STL decomposition works in Python, we will use a dataset containing monthly US department store sales from January 1992 to September 2026, in millions of USD. The figures are not adjusted for seasonality or inflation. This dataset was derived from the "US Retail Sales by Kind of Business, Monthly since 1992" dataset found [here](https://datahub.io/core/us-retail-sales).
 
-If you would like to follow along in your own notebook, you can download just the department store data directly [here]('us_dept_store_sales.csv').
+If you would like to follow along in your own notebook, you can download just the department store data directly [here](../stl-decomposition-basics/us_dept_store_sales.csv).
 
 ### Loading Data
 
