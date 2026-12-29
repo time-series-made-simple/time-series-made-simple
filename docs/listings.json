@@ -1,7 +1,8 @@
 [
   {
-    "listing": "/archive.html",
+    "listing": "/index.html",
     "items": [
+      "/posts/stl-decomposition-basics/index.html",
       "/posts/residual-diagnostics/index.html",
       "/posts/resampling-with-pandas/index.html",
       "/posts/time-series-cross-validation/index.html",
@@ -25,8 +26,9 @@
     ]
   },
   {
-    "listing": "/index.html",
+    "listing": "/archive.html",
     "items": [
+      "/posts/stl-decomposition-basics/index.html",
       "/posts/residual-diagnostics/index.html",
       "/posts/resampling-with-pandas/index.html",
       "/posts/time-series-cross-validation/index.html",
